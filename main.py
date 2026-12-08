@@ -1,4 +1,5 @@
 import pygame
+from direction import Direction
 
 WINDOW_WIDTH = 640
 WINDOW_HEIGHT = 480
@@ -10,12 +11,10 @@ HEIGHT = int(WINDOW_HEIGHT / CELL_SIZE)
 
 BG_COLOR = (0, 0, 0)
 GRID_COLOR = (30, 30, 30)
-#APPLE_COLOR = (255, 0, 0)
-#APPLE_OUTER_COLOR = (200, 0, 0)
-#SNAKE_COLOR = (0, 255, 0)
-#SNAKE_OUTER_COLOR = (0, 200, 0)
+APPLE_COLOR = (255, 0, 0)
+SNAKE_COLOR = (0, 255, 0)
 
-FPS = 10
+FPS = 60
 
 
 def main():
@@ -24,6 +23,10 @@ def main():
     clock = pygame.time.Clock()
     running = True
     pygame.display.set_caption('Змейка')
+
+    apples = [(10, 5)]
+    snake = [(10, 3), (10, 2), (10, 1)]
+    snake_direction = Direction.RIGHT
 
     while running:
         for event in pygame.event.get():
@@ -37,11 +40,29 @@ def main():
             pygame.draw.line(screen, GRID_COLOR, (0, i * CELL_SIZE), (WINDOW_WIDTH, i * CELL_SIZE), 2)
 
         # keys = pygame.key.get_pressed()
+        draw_apples(screen, apples)
+        draw_snake(screen, snake)
 
         pygame.display.flip()
         clock.tick(FPS)
 
     pygame.quit()
+
+
+def draw_apples(screen, apples):
+    for apple in apples:
+        pygame.draw.circle(screen,
+                           APPLE_COLOR,
+                           (apple[0] * CELL_SIZE + CELL_SIZE * 0.5, apple[1] * CELL_SIZE + CELL_SIZE * 0.5),
+                           10)
+
+
+def draw_snake(screen, snake):
+    for segment in snake:
+        rect = pygame.Rect((segment[0] * CELL_SIZE, segment[1] * CELL_SIZE), (CELL_SIZE, CELL_SIZE))
+        pygame.draw.rect(screen,
+                         SNAKE_COLOR,
+                         rect)
 
 
 if __name__ == "__main__":
