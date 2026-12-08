@@ -33,20 +33,24 @@ def main():
             if event.type == pygame.QUIT:
                 running = False
 
-        screen.fill(BG_COLOR)
-        for i in range(WIDTH):
-            pygame.draw.line(screen, GRID_COLOR, (i * CELL_SIZE, 0), (i * CELL_SIZE, WINDOW_HEIGHT), 2)
-        for i in range(HEIGHT):
-            pygame.draw.line(screen, GRID_COLOR, (0, i * CELL_SIZE), (WINDOW_WIDTH, i * CELL_SIZE), 2)
-
         # keys = pygame.key.get_pressed()
-        draw_apples(screen, apples)
-        draw_snake(screen, snake)
 
         pygame.display.flip()
         clock.tick(FPS)
 
     pygame.quit()
+
+def draw_frame(screen, apples, snake):
+    screen.fill(BG_COLOR)
+    draw_grid(screen)
+    draw_apples(screen, apples)
+    draw_snake(screen, snake)
+
+def draw_grid(screen):
+    for i in range(WIDTH):
+        pygame.draw.line(screen, GRID_COLOR, (i * CELL_SIZE, 0), (i * CELL_SIZE, WINDOW_HEIGHT), 2)
+    for i in range(HEIGHT):
+        pygame.draw.line(screen, GRID_COLOR, (0, i * CELL_SIZE), (WINDOW_WIDTH, i * CELL_SIZE), 2)
 
 
 def draw_apples(screen, apples):
