@@ -1,38 +1,81 @@
 import pygame
 
+from food import FoodKind
+
 WINDOW_WIDTH = 640
-WINDOW_HEIGHT = 480
+BOARD_HEIGHT = 480
+HUD_HEIGHT = 44
+WINDOW_HEIGHT = BOARD_HEIGHT + HUD_HEIGHT
 CELL_SIZE = 40
 WIDTH = WINDOW_WIDTH // CELL_SIZE
-HEIGHT = WINDOW_HEIGHT // CELL_SIZE
+HEIGHT = BOARD_HEIGHT // CELL_SIZE
 
 BG_COLOR = (0, 0, 0)
 GRID_COLOR = (30, 30, 30)
-APPLE_COLOR = (255, 0, 0)
 SNAKE_COLOR = (0, 255, 0)
+HUD_COLOR = (22, 27, 24)
+TEXT_COLOR = (238, 242, 240)
+FOOD_COLORS = {
+    FoodKind.GROW: (255, 0, 0),
+    FoodKind.SHRINK: (196, 132, 255),
+    FoodKind.SPEED_UP: (255, 151, 78),
+    FoodKind.SLOW_DOWN: (75, 195, 247),
+    FoodKind.BONUS: (255, 224, 77),
+}
 
 
-def draw_frame(screen, apple, snake):
-    screen.fill(BG_COLOR)
-    draw_grid(screen)
-    if apple is not None:
-        draw_apple(screen, apple)
-    draw_snake(screen, snake)
+def draw_frame(screen, game, hud_font):
+    draw_hud(screen, hud_font, game.score, game.step_ms)
+    board = screen.subsurface((0, HUD_HEIGHT, WINDOW_WIDTH, BOARD_HEIGHT))
+    board.fill(BG_COLOR)
+    draw_grid(board)
+    if game.food is not None:
+        draw_food(board, game.food)
+    draw_snake(board, game.snake.body)
+
+
+def draw_hud(screen, font, score, step_ms):
+    screen.fill(HUD_COLOR, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
+    score_text = font.render(f"Очки: {score}", True, TEXT_COLOR)
+    speed_text = font.render(f"Скорость: {1000 / step_ms:.1f} кл/с", True, TEXT_COLOR)
+    screen.blit(score_text, score_text.get_rect(midleft=(14, HUD_HEIGHT // 2)))
+    screen.blit(
+        speed_text,
+        speed_text.get_rect(midright=(WINDOW_WIDTH - 14, HUD_HEIGHT // 2)),
+    )
 
 
 def draw_grid(screen):
     for column in range(WIDTH):
         x = column * CELL_SIZE
-        pygame.draw.line(screen, GRID_COLOR, (x, 0), (x, WINDOW_HEIGHT), 2)
+        pygame.draw.line(screen, GRID_COLOR, (x, 0), (x, BOARD_HEIGHT), 2)
     for row in range(HEIGHT):
         y = row * CELL_SIZE
         pygame.draw.line(screen, GRID_COLOR, (0, y), (WINDOW_WIDTH, y), 2)
 
 
-def draw_apple(screen, apple):
-    x, y = apple
-    center = (x * CELL_SIZE + CELL_SIZE // 2, y * CELL_SIZE + CELL_SIZE // 2)
-    pygame.draw.circle(screen, APPLE_COLOR, center, 10)
+def draw_food(screen, food):
+    column, row = food.position
+    x = column * CELL_SIZE + CELL_SIZE // 2
+    y = row * CELL_SIZE + CELL_SIZE // 2
+    color = FOOD_COLORS[food.kind]
+
+    match food.kind:
+        case FoodKind.GROW | FoodKind.SHRINK:
+            pygame.draw.circle(screen, color, (x, y), 10)
+            pygame.draw.line(screen, TEXT_COLOR, (x - 4, y), (x + 4, y), 2)
+            if food.kind == FoodKind.GROW:
+                pygame.draw.line(screen, TEXT_COLOR, (x, y - 4), (x, y + 4), 2)
+        case FoodKind.SPEED_UP | FoodKind.SLOW_DOWN:
+            tip = -11 if food.kind == FoodKind.SPEED_UP else 11
+            base_y = y - tip // 2
+            pygame.draw.polygon(
+                screen, color, [(x, y + tip), (x - 10, base_y), (x + 10, base_y)]
+            )
+        case FoodKind.BONUS:
+            pygame.draw.polygon(
+                screen, color, [(x, y - 11), (x + 11, y), (x, y + 11), (x - 11, y)]
+            )
 
 
 def draw_snake(screen, snake):

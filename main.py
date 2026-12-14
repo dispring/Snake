@@ -1,12 +1,12 @@
 import pygame
 
 from direction import Direction
-from food import place_apple
+from food import Food, FoodKind
+from game import Game
 from renderer import HEIGHT, WIDTH, WINDOW_HEIGHT, WINDOW_WIDTH, draw_frame
 from snake import Snake
 
 FPS = 60
-STEP_MS = 180
 ARROW_KEYS = {
     pygame.K_UP: Direction.UP,
     pygame.K_DOWN: Direction.DOWN,
@@ -27,32 +27,25 @@ def main():
 
 def play(screen):
     clock = pygame.time.Clock()
-    apple = (10, 5)
+    hud_font = pygame.font.Font(None, 28)
     snake = Snake(((10, 3), (10, 2), (10, 1)), Direction.DOWN)
+    game = Game(WIDTH, HEIGHT, snake, Food((10, 5), FoodKind.GROW))
     turn = None
     elapsed = 0
-    playing = True
 
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
             if turn is None:
-                turn = read_turn(event, snake.direction)
+                turn = read_turn(event, game.snake.direction)
 
-        if playing and elapsed >= STEP_MS:
-            elapsed %= STEP_MS
-            moved = snake.step(turn or snake.direction, WIDTH, HEIGHT, apple)
+        if not game.finished and elapsed >= game.step_ms:
+            elapsed %= game.step_ms
+            game.step(turn)
             turn = None
-            if moved is None:
-                playing = False
-            else:
-                snake = moved
-                if snake.body[0] == apple:
-                    apple = place_apple(WIDTH, HEIGHT, snake.body)
-                    playing = apple is not None
 
-        draw_frame(screen, apple, snake.body)
+        draw_frame(screen, game, hud_font)
         pygame.display.flip()
         elapsed += clock.tick(FPS)
 

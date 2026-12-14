@@ -1,16 +1,20 @@
 import pygame
 
-from main import STEP_MS, main
+from food import Food, FoodKind
+from game import INITIAL_STEP_MS
+from main import main
+from renderer import HUD_HEIGHT
 
 
-class StepClock:
-    def tick(self, fps):
-        return STEP_MS
-
-
-def play_frames(monkeypatch, *event_batches):
+def play_frames(monkeypatch, *event_batches, tick_times=None):
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    ticks = iter(tick_times or [INITIAL_STEP_MS] * len(event_batches))
+
+    class StepClock:
+        def tick(self, fps):
+            return next(ticks)
+
     batches = iter((*event_batches, [pygame.event.Event(pygame.QUIT)]))
     monkeypatch.setattr(pygame.event, "get", lambda: next(batches))
     monkeypatch.setattr(pygame.time, "Clock", StepClock)
@@ -26,10 +30,10 @@ def play_frames(monkeypatch, *event_batches):
 
 
 def test_main_displays_board_on_first_frame(monkeypatch):
-    frame, = play_frames(monkeypatch, [])
+    (frame,) = play_frames(monkeypatch, [])
 
-    assert frame.get_at((420, 140))[:3] == (0, 255, 0)
-    assert frame.get_at((420, 220))[:3] == (255, 0, 0)
+    assert frame.get_at((420, HUD_HEIGHT + 140))[:3] == (0, 255, 0)
+    assert frame.get_at((426, HUD_HEIGHT + 226))[:3] == (255, 0, 0)
 
 
 def test_main_uses_first_valid_turn_per_step(monkeypatch):
@@ -40,16 +44,41 @@ def test_main_uses_first_valid_turn_per_step(monkeypatch):
 
     _, frame = play_frames(monkeypatch, [], keys)
 
-    assert frame.get_at((460, 140))[:3] == (0, 255, 0)
-    assert frame.get_at((380, 140))[:3] == (0, 0, 0)
+    assert frame.get_at((460, HUD_HEIGHT + 140))[:3] == (0, 255, 0)
+    assert frame.get_at((380, HUD_HEIGHT + 140))[:3] == (0, 0, 0)
 
 
 def test_main_grows_snake_and_stops_it_at_the_wall(monkeypatch):
+    monkeypatch.setattr("game.place_food", lambda *_: Food((0, 0), FoodKind.BONUS))
     frames = play_frames(monkeypatch, *([] for _ in range(10)))
 
-    assert frames[2].get_at((420, 220))[:3] == (0, 255, 0)
-    assert frames[2].get_at((420, 100))[:3] == (0, 255, 0)
-    assert frames[-1].get_at((420, 460))[:3] == (0, 255, 0)
+    assert frames[2].get_at((420, HUD_HEIGHT + 220))[:3] == (0, 255, 0)
+    assert frames[2].get_at((420, HUD_HEIGHT + 100))[:3] == (0, 255, 0)
+    assert frames[-1].get_at((420, HUD_HEIGHT + 460))[:3] == (0, 255, 0)
     assert pygame.image.tobytes(frames[-1], "RGB") == pygame.image.tobytes(
         frames[-2], "RGB"
     )
+
+
+def test_main_updates_score_display_when_eating(monkeypatch):
+    before_move, before_food, after_food = play_frames(monkeypatch, [], [], [])
+    score_area = (0, 0, 150, HUD_HEIGHT)
+
+    assert pygame.image.tobytes(before_move.subsurface(score_area), "RGB") == (
+        pygame.image.tobytes(before_food.subsurface(score_area), "RGB")
+    )
+    assert pygame.image.tobytes(before_food.subsurface(score_area), "RGB") != (
+        pygame.image.tobytes(after_food.subsurface(score_area), "RGB")
+    )
+
+
+def test_main_uses_new_interval_after_speed_food(monkeypatch):
+    next_food = iter([Food((10, 6), FoodKind.SPEED_UP), Food((0, 0), FoodKind.BONUS)])
+    monkeypatch.setattr("game.place_food", lambda *_: next(next_food))
+    frames = play_frames(
+        monkeypatch, [], [], [], [], [], tick_times=[180, 180, 180, 155, 155]
+    )
+    next_head = (420, HUD_HEIGHT + 300)
+
+    assert frames[3].get_at(next_head)[:3] == (0, 0, 0)
+    assert frames[4].get_at(next_head)[:3] == (0, 255, 0)

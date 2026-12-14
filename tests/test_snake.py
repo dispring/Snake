@@ -1,6 +1,7 @@
 import pytest
 
 from direction import Direction
+from food import Food, FoodKind
 from snake import Snake
 
 
@@ -25,7 +26,7 @@ def test_moves_one_cell_and_ignores_reverse_direction(direction, head):
 def test_grows_by_one_when_eating_an_apple():
     snake = Snake(((2, 2), (1, 2), (0, 2)), Direction.RIGHT)
 
-    moved = snake.step(Direction.RIGHT, 5, 5, apple=(3, 2))
+    moved = snake.step(Direction.RIGHT, 5, 5, Food((3, 2), FoodKind.GROW))
 
     assert moved.body == ((3, 2), (2, 2), (1, 2), (0, 2))
 
