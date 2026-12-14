@@ -8,7 +8,7 @@ class Snake:
     body: tuple[tuple[int, int], ...]
     direction: Direction
 
-    def step(self, direction, width, height, food=None):
+    def step(self, direction, width, height, food=None, *, obstacles=()):
         if not self.direction.can_turn_to(direction):
             direction = self.direction
 
@@ -21,7 +21,7 @@ class Snake:
         retained_segments = max(0, len(self.body) - 1 + length_change)
         body = self.body[:retained_segments]
 
-        if not inside_board(head, width, height) or head in body:
+        if not inside_board(head, width, height) or head in body or head in obstacles:
             return None
         return Snake((head, *body), direction)
 

@@ -3,10 +3,11 @@ import pygame
 from direction import Direction
 from food import Food, FoodKind
 from game import Game
+from levels import LEVELS, STARTING_LENGTH
 from renderer import HEIGHT, WIDTH, WINDOW_HEIGHT, WINDOW_WIDTH, draw_frame
-from snake import Snake
 
 FPS = 60
+HUD_FONT_SIZE = 24
 ARROW_KEYS = {
     pygame.K_UP: Direction.UP,
     pygame.K_DOWN: Direction.DOWN,
@@ -27,7 +28,7 @@ def main():
 
 def play(screen):
     clock = pygame.time.Clock()
-    hud_font = pygame.font.Font(None, 28)
+    hud_font = pygame.font.Font(None, HUD_FONT_SIZE)
     game = new_game()
     turn = None
     elapsed = 0
@@ -59,8 +60,8 @@ def play(screen):
 
 
 def new_game():
-    snake = Snake(((10, 3), (10, 2), (10, 1)), Direction.DOWN)
-    return Game(WIDTH, HEIGHT, snake, Food((10, 5), FoodKind.GROW))
+    snake = LEVELS[0].spawn(STARTING_LENGTH)
+    return Game(WIDTH, HEIGHT, snake, Food((10, 5), FoodKind.GROW), levels=LEVELS)
 
 
 def read_turn(key, direction):

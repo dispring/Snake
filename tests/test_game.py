@@ -87,12 +87,12 @@ def test_collision_pauses_game_and_resume_restores_snake():
     game.step()
 
     assert game.lives == 2
-    assert game.waiting_to_respawn
+    assert not game.can_step
     assert game.snake.body[0] == (4, 2)
 
     game.resume()
 
-    assert not game.waiting_to_respawn
+    assert game.can_step
     assert game.snake == spawn
     assert game.food == food
     assert game.score == 7

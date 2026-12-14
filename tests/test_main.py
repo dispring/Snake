@@ -70,7 +70,7 @@ def test_main_resumes_from_spawn_after_space(monkeypatch):
     assert frames[-2].get_at(spawn_head)[:3] == (0, 255, 0)
     assert frames[-2].get_at(next_head)[:3] == (0, 0, 0)
     assert frames[-1].get_at(next_head)[:3] == (0, 255, 0)
-    lives_area = (240, 0, 160, HUD_HEIGHT)
+    lives_area = (128, 0, 96, HUD_HEIGHT)
     assert pygame.image.tobytes(frames[0].subsurface(lives_area), "RGB") != (
         pygame.image.tobytes(frames[-2].subsurface(lives_area), "RGB")
     )
@@ -118,3 +118,32 @@ def test_main_uses_new_interval_after_speed_food(monkeypatch):
 
     assert frames[3].get_at(next_head)[:3] == (0, 0, 0)
     assert frames[4].get_at(next_head)[:3] == (0, 255, 0)
+
+
+def test_main_displays_all_three_boards_and_restarts_after_victory(monkeypatch):
+    food_positions = iter([(10, 6), (8, 2), (13, 1)])
+    monkeypatch.setattr(
+        "game.place_food", lambda *_: Food(next(food_positions), FoodKind.BONUS)
+    )
+    space = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)]
+    frames = play_frames(
+        monkeypatch,
+        *([[]] * 5),
+        space,
+        [],
+        [],
+        space,
+        [],
+        [],
+        space,
+    )
+
+    for frame_index, x, y in [(0, 220, 180), (3, 460, 140), (6, 540, 100)]:
+        assert frames[frame_index].get_at((x, HUD_HEIGHT + y))[:3] == (130, 145, 160)
+
+    assert pygame.image.tobytes(frames[9], "RGB") == pygame.image.tobytes(
+        frames[10], "RGB"
+    )
+    assert pygame.image.tobytes(frames[0], "RGB") == pygame.image.tobytes(
+        frames[-1], "RGB"
+    )

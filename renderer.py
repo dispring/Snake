@@ -1,6 +1,7 @@
 import pygame
 
 from food import FoodKind
+from game import Pause
 
 WINDOW_WIDTH = 640
 BOARD_HEIGHT = 480
@@ -12,6 +13,7 @@ HEIGHT = BOARD_HEIGHT // CELL_SIZE
 
 BG_COLOR = (0, 0, 0)
 GRID_COLOR = (30, 30, 30)
+OBSTACLE_COLOR = (130, 145, 160)
 SNAKE_COLOR = (0, 255, 0)
 HUD_COLOR = (22, 27, 24)
 TEXT_COLOR = (238, 242, 240)
@@ -29,6 +31,7 @@ def draw_frame(screen, game, hud_font):
     board = screen.subsurface((0, HUD_HEIGHT, WINDOW_WIDTH, BOARD_HEIGHT))
     board.fill(BG_COLOR)
     draw_grid(board)
+    draw_obstacles(board, game.obstacles)
     if game.food is not None:
         draw_food(board, game.food)
     draw_snake(board, game.snake.body)
@@ -38,14 +41,16 @@ def draw_frame(screen, game, hud_font):
 
 def draw_hud(screen, font, game):
     screen.fill(HUD_COLOR, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
-    score_text = font.render(f"Очки: {game.score}", True, TEXT_COLOR)
-    lives_text = font.render(f"Жизни: {game.lives}", True, TEXT_COLOR)
+    level = game.level
+    score = str(game.score) if level is None else f"{game.score}/{level.target_score}"
+    labels = [(14, f"Очки: {score}"), (130, f"Жизни: {game.lives}")]
+    if level is not None:
+        labels.append((224, f"Уровень {game.level_index + 1}"))
+    for x, label in labels:
+        text = font.render(label, True, TEXT_COLOR)
+        screen.blit(text, text.get_rect(midleft=(x, HUD_HEIGHT // 2)))
+
     speed_text = font.render(f"Скорость: {1000 / game.step_ms:.1f} кл/с", True, TEXT_COLOR)
-    screen.blit(score_text, score_text.get_rect(midleft=(14, HUD_HEIGHT // 2)))
-    screen.blit(
-        lives_text,
-        lives_text.get_rect(center=(WINDOW_WIDTH // 2, HUD_HEIGHT // 2)),
-    )
     screen.blit(
         speed_text,
         speed_text.get_rect(midright=(WINDOW_WIDTH - 14, HUD_HEIGHT // 2)),
@@ -53,12 +58,8 @@ def draw_hud(screen, font, game):
 
 
 def draw_status(board, font, game):
-    if game.finished:
-        title = "Игра окончена" if game.lives == 0 else "Поле заполнено"
-        action = "Пробел — начать заново"
-    else:
-        title = "Столкновение"
-        action = "Пробел — продолжить"
+    title = status_title(game)
+    action = "Пробел — начать заново" if game.finished else "Пробел — продолжить"
 
     panel = pygame.Rect(0, 0, 340, 94)
     panel.center = board.get_rect().center
@@ -67,6 +68,18 @@ def draw_status(board, font, game):
     action_text = font.render(action, True, TEXT_COLOR)
     board.blit(title_text, title_text.get_rect(center=(panel.centerx, panel.y + 29)))
     board.blit(action_text, action_text.get_rect(center=(panel.centerx, panel.y + 63)))
+
+
+def status_title(game):
+    if game.won:
+        return "Все уровни пройдены!"
+    if game.lives == 0:
+        return "Игра окончена"
+    if game.finished:
+        return "Поле заполнено"
+    if game.pause is Pause.NEW_LEVEL:
+        return f"Уровень {game.level_index + 1}"
+    return "Столкновение"
 
 
 def draw_grid(screen):
@@ -104,5 +117,14 @@ def draw_food(screen, food):
 
 def draw_snake(screen, snake):
     for x, y in snake:
-        rect = pygame.Rect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-        pygame.draw.rect(screen, SNAKE_COLOR, rect)
+        pygame.draw.rect(screen, SNAKE_COLOR, cell_rect(x, y))
+
+
+def draw_obstacles(screen, obstacles):
+    for x, y in obstacles:
+        rect = cell_rect(x, y).inflate(-6, -6)
+        pygame.draw.rect(screen, OBSTACLE_COLOR, rect, border_radius=4)
+
+
+def cell_rect(x, y):
+    return pygame.Rect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
