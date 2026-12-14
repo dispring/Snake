@@ -1,72 +1,69 @@
 import pygame
+
 from direction import Direction
-
-WINDOW_WIDTH = 640
-WINDOW_HEIGHT = 480
-
-CELL_SIZE = 40
-
-WIDTH = int(WINDOW_WIDTH / CELL_SIZE)
-HEIGHT = int(WINDOW_HEIGHT / CELL_SIZE)
-
-BG_COLOR = (0, 0, 0)
-GRID_COLOR = (30, 30, 30)
-APPLE_COLOR = (255, 0, 0)
-SNAKE_COLOR = (0, 255, 0)
+from food import place_apple
+from renderer import HEIGHT, WIDTH, WINDOW_HEIGHT, WINDOW_WIDTH, draw_frame
+from snake import Snake
 
 FPS = 60
+STEP_MS = 180
+ARROW_KEYS = {
+    pygame.K_UP: Direction.UP,
+    pygame.K_DOWN: Direction.DOWN,
+    pygame.K_LEFT: Direction.LEFT,
+    pygame.K_RIGHT: Direction.RIGHT,
+}
 
 
 def main():
     pygame.init()
-    screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+    try:
+        screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+        pygame.display.set_caption("Змейка")
+        play(screen)
+    finally:
+        pygame.quit()
+
+
+def play(screen):
     clock = pygame.time.Clock()
-    running = True
-    pygame.display.set_caption('Змейка')
+    apple = (10, 5)
+    snake = Snake(((10, 3), (10, 2), (10, 1)), Direction.DOWN)
+    turn = None
+    elapsed = 0
+    playing = True
 
-    apples = [(10, 5)]
-    snake = [(10, 3), (10, 2), (10, 1)]
-    snake_direction = Direction.RIGHT
-
-    while running:
+    while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
+                return
+            if turn is None:
+                turn = read_turn(event, snake.direction)
 
-        # keys = pygame.key.get_pressed()
+        if playing and elapsed >= STEP_MS:
+            elapsed %= STEP_MS
+            moved = snake.step(turn or snake.direction, WIDTH, HEIGHT, apple)
+            turn = None
+            if moved is None:
+                playing = False
+            else:
+                snake = moved
+                if snake.body[0] == apple:
+                    apple = place_apple(WIDTH, HEIGHT, snake.body)
+                    playing = apple is not None
 
+        draw_frame(screen, apple, snake.body)
         pygame.display.flip()
-        clock.tick(FPS)
-
-    pygame.quit()
-
-def draw_frame(screen, apples, snake):
-    screen.fill(BG_COLOR)
-    draw_grid(screen)
-    draw_apples(screen, apples)
-    draw_snake(screen, snake)
-
-def draw_grid(screen):
-    for i in range(WIDTH):
-        pygame.draw.line(screen, GRID_COLOR, (i * CELL_SIZE, 0), (i * CELL_SIZE, WINDOW_HEIGHT), 2)
-    for i in range(HEIGHT):
-        pygame.draw.line(screen, GRID_COLOR, (0, i * CELL_SIZE), (WINDOW_WIDTH, i * CELL_SIZE), 2)
+        elapsed += clock.tick(FPS)
 
 
-def draw_apples(screen, apples):
-    for apple in apples:
-        pygame.draw.circle(screen,
-                           APPLE_COLOR,
-                           (apple[0] * CELL_SIZE + CELL_SIZE * 0.5, apple[1] * CELL_SIZE + CELL_SIZE * 0.5),
-                           10)
-
-
-def draw_snake(screen, snake):
-    for segment in snake:
-        rect = pygame.Rect((segment[0] * CELL_SIZE, segment[1] * CELL_SIZE), (CELL_SIZE, CELL_SIZE))
-        pygame.draw.rect(screen,
-                         SNAKE_COLOR,
-                         rect)
+def read_turn(event, direction):
+    if event.type != pygame.KEYDOWN:
+        return None
+    requested = ARROW_KEYS.get(event.key)
+    if requested is not None and direction.can_turn_to(requested):
+        return requested
+    return None
 
 
 if __name__ == "__main__":
