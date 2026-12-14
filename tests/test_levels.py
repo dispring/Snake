@@ -11,7 +11,7 @@ def test_reaching_target_score_with_bonus_opens_next_level_without_growth():
     second = Level(10, (4, 3), Direction.RIGHT, frozenset({(4, 1)}))
     game = Game(
         8, 5, first.spawn(3), Food((3, 1), FoodKind.BONUS),
-        score=3, step_ms=155, levels=(first, second),
+        step_ms=155, levels=(first, second),
     )
 
     game.step()

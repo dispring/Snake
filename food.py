@@ -7,15 +7,15 @@ from enum import Enum
 class FoodEffect:
     length_change: int = 0
     step_ms_change: int = 0
-    points: int = 0
+    points: int = 1
 
 
 class FoodKind(Enum):
-    GROW = FoodEffect(length_change=1, points=1)
+    GROW = FoodEffect(length_change=1)
     SHRINK = FoodEffect(length_change=-1)
     SPEED_UP = FoodEffect(step_ms_change=-25)
     SLOW_DOWN = FoodEffect(step_ms_change=25)
-    BONUS = FoodEffect(points=2)
+    BONUS = FoodEffect(points=5)
 
 
 @dataclass(frozen=True)
