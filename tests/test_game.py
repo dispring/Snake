@@ -75,3 +75,59 @@ def test_filling_the_board_finishes_the_game():
     assert game.finished
     assert game.food is None
     assert game.snake.body == ((1, 0), (0, 0))
+
+
+def test_collision_pauses_game_and_resume_restores_snake():
+    spawn = Snake(((3, 2), (2, 2), (1, 2)), Direction.RIGHT)
+    food = Food((0, 0), FoodKind.BONUS)
+    game = Game(5, 5, spawn, food, score=7, step_ms=155)
+
+    game.step()
+    game.step()
+    game.step()
+
+    assert game.lives == 2
+    assert game.waiting_to_respawn
+    assert game.snake.body[0] == (4, 2)
+
+    game.resume()
+
+    assert not game.waiting_to_respawn
+    assert game.snake == spawn
+    assert game.food == food
+    assert game.score == 7
+    assert game.step_ms == 155
+
+
+def test_third_collision_ends_game():
+    spawn = Snake(((2, 1), (1, 1), (0, 1)), Direction.RIGHT)
+    game = Game(3, 3, spawn, Food((0, 0), FoodKind.GROW))
+
+    assert game.lives == 3
+    for remaining_lives in (2, 1):
+        game.step()
+        assert game.lives == remaining_lives
+        assert not game.finished
+        game.resume()
+
+    game.step()
+    game.resume()
+    game.step(Direction.UP)
+
+    assert game.finished
+    assert game.lives == 0
+    assert game.snake == spawn
+
+
+def test_respawn_relocates_food_if_it_blocks_the_starting_snake(monkeypatch):
+    spawn = Snake(((2, 1), (1, 1), (0, 1)), Direction.RIGHT)
+    food_locations = iter([Food((0, 1), FoodKind.BONUS), Food((0, 0), FoodKind.BONUS)])
+    monkeypatch.setattr("game.place_food", lambda *_: next(food_locations))
+    game = Game(5, 3, spawn, Food((4, 1), FoodKind.BONUS))
+
+    game.step()
+    game.step()
+    game.step()
+    game.resume()
+
+    assert game.food.position not in game.snake.body

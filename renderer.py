@@ -25,24 +25,48 @@ FOOD_COLORS = {
 
 
 def draw_frame(screen, game, hud_font):
-    draw_hud(screen, hud_font, game.score, game.step_ms)
+    draw_hud(screen, hud_font, game)
     board = screen.subsurface((0, HUD_HEIGHT, WINDOW_WIDTH, BOARD_HEIGHT))
     board.fill(BG_COLOR)
     draw_grid(board)
     if game.food is not None:
         draw_food(board, game.food)
     draw_snake(board, game.snake.body)
+    if not game.can_step:
+        draw_status(board, hud_font, game)
 
 
-def draw_hud(screen, font, score, step_ms):
+def draw_hud(screen, font, game):
     screen.fill(HUD_COLOR, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
-    score_text = font.render(f"Очки: {score}", True, TEXT_COLOR)
-    speed_text = font.render(f"Скорость: {1000 / step_ms:.1f} кл/с", True, TEXT_COLOR)
+    score_text = font.render(f"Очки: {game.score}", True, TEXT_COLOR)
+    lives_text = font.render(f"Жизни: {game.lives}", True, TEXT_COLOR)
+    speed_text = font.render(f"Скорость: {1000 / game.step_ms:.1f} кл/с", True, TEXT_COLOR)
     screen.blit(score_text, score_text.get_rect(midleft=(14, HUD_HEIGHT // 2)))
+    screen.blit(
+        lives_text,
+        lives_text.get_rect(center=(WINDOW_WIDTH // 2, HUD_HEIGHT // 2)),
+    )
     screen.blit(
         speed_text,
         speed_text.get_rect(midright=(WINDOW_WIDTH - 14, HUD_HEIGHT // 2)),
     )
+
+
+def draw_status(board, font, game):
+    if game.finished:
+        title = "Игра окончена" if game.lives == 0 else "Поле заполнено"
+        action = "Пробел — начать заново"
+    else:
+        title = "Столкновение"
+        action = "Пробел — продолжить"
+
+    panel = pygame.Rect(0, 0, 340, 94)
+    panel.center = board.get_rect().center
+    pygame.draw.rect(board, HUD_COLOR, panel, border_radius=8)
+    title_text = font.render(title, True, TEXT_COLOR)
+    action_text = font.render(action, True, TEXT_COLOR)
+    board.blit(title_text, title_text.get_rect(center=(panel.centerx, panel.y + 29)))
+    board.blit(action_text, action_text.get_rect(center=(panel.centerx, panel.y + 63)))
 
 
 def draw_grid(screen):

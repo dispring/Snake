@@ -28,8 +28,7 @@ def main():
 def play(screen):
     clock = pygame.time.Clock()
     hud_font = pygame.font.Font(None, 28)
-    snake = Snake(((10, 3), (10, 2), (10, 1)), Direction.DOWN)
-    game = Game(WIDTH, HEIGHT, snake, Food((10, 5), FoodKind.GROW))
+    game = new_game()
     turn = None
     elapsed = 0
 
@@ -37,10 +36,19 @@ def play(screen):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
-            if turn is None:
-                turn = read_turn(event, game.snake.direction)
+            if event.type != pygame.KEYDOWN:
+                continue
+            if game.can_step:
+                if turn is None:
+                    turn = read_turn(event.key, game.snake.direction)
+            elif event.key == pygame.K_SPACE:
+                if game.finished:
+                    game = new_game()
+                else:
+                    game.resume()
+                elapsed = 0
 
-        if not game.finished and elapsed >= game.step_ms:
+        if game.can_step and elapsed >= game.step_ms:
             elapsed %= game.step_ms
             game.step(turn)
             turn = None
@@ -50,10 +58,13 @@ def play(screen):
         elapsed += clock.tick(FPS)
 
 
-def read_turn(event, direction):
-    if event.type != pygame.KEYDOWN:
-        return None
-    requested = ARROW_KEYS.get(event.key)
+def new_game():
+    snake = Snake(((10, 3), (10, 2), (10, 1)), Direction.DOWN)
+    return Game(WIDTH, HEIGHT, snake, Food((10, 5), FoodKind.GROW))
+
+
+def read_turn(key, direction):
+    requested = ARROW_KEYS.get(key)
     if requested is not None and direction.can_turn_to(requested):
         return requested
     return None

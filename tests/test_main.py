@@ -50,13 +50,49 @@ def test_main_uses_first_valid_turn_per_step(monkeypatch):
 
 def test_main_grows_snake_and_stops_it_at_the_wall(monkeypatch):
     monkeypatch.setattr("game.place_food", lambda *_: Food((0, 0), FoodKind.BONUS))
-    frames = play_frames(monkeypatch, *([] for _ in range(10)))
+    frames = play_frames(monkeypatch, *([] for _ in range(11)))
 
     assert frames[2].get_at((420, HUD_HEIGHT + 220))[:3] == (0, 255, 0)
     assert frames[2].get_at((420, HUD_HEIGHT + 100))[:3] == (0, 255, 0)
     assert frames[-1].get_at((420, HUD_HEIGHT + 460))[:3] == (0, 255, 0)
     assert pygame.image.tobytes(frames[-1], "RGB") == pygame.image.tobytes(
         frames[-2], "RGB"
+    )
+
+
+def test_main_resumes_from_spawn_after_space(monkeypatch):
+    monkeypatch.setattr("game.place_food", lambda *_: Food((0, 0), FoodKind.BONUS))
+    space = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+    frames = play_frames(monkeypatch, *([[]] * 11), [space], [])
+    spawn_head = (420, HUD_HEIGHT + 140)
+    next_head = (420, HUD_HEIGHT + 180)
+
+    assert frames[-2].get_at(spawn_head)[:3] == (0, 255, 0)
+    assert frames[-2].get_at(next_head)[:3] == (0, 0, 0)
+    assert frames[-1].get_at(next_head)[:3] == (0, 255, 0)
+    lives_area = (240, 0, 160, HUD_HEIGHT)
+    assert pygame.image.tobytes(frames[0].subsurface(lives_area), "RGB") != (
+        pygame.image.tobytes(frames[-2].subsurface(lives_area), "RGB")
+    )
+
+
+def test_main_starts_new_game_after_last_life(monkeypatch):
+    monkeypatch.setattr("game.place_food", lambda *_: Food((0, 0), FoodKind.BONUS))
+    space = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+    events_until_collision = [[]] * 9
+    frames = play_frames(
+        monkeypatch,
+        [],
+        *events_until_collision,
+        [space],
+        *events_until_collision,
+        [space],
+        *events_until_collision,
+        [space],
+    )
+
+    assert pygame.image.tobytes(frames[0], "RGB") == pygame.image.tobytes(
+        frames[-1], "RGB"
     )
 
 
