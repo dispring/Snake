@@ -3,8 +3,7 @@ import pytest
 from direction import Direction
 from food import Food, FoodKind
 from game import Game
-from levels import LEVELS, STARTING_LENGTH, Level
-from renderer import HEIGHT, WIDTH
+from levels import BOARD_COLUMNS, BOARD_ROWS, LEVELS, STARTING_LENGTH, Level
 
 
 def test_reaching_target_score_with_bonus_opens_next_level_without_growth():
@@ -12,7 +11,7 @@ def test_reaching_target_score_with_bonus_opens_next_level_without_growth():
     second = Level(10, (4, 3), Direction.RIGHT, frozenset({(4, 1)}))
     game = Game(
         8, 5, first.spawn(3), Food((3, 1), FoodKind.BONUS),
-        step_ms=155, levels=(first, second),
+        score=3, step_ms=155, levels=(first, second),
     )
 
     game.step()
@@ -98,6 +97,10 @@ def test_new_food_avoids_obstacles_when_only_one_free_cell_remains():
     assert game.can_step
 
 
+def test_campaign_finishes_at_fifty_points():
+    assert tuple(level.target_score for level in LEVELS) == (15, 30, 50)
+
+
 @pytest.mark.parametrize(
     ("level", "previous_score"),
     tuple(zip(LEVELS, (0, *(level.target_score for level in LEVELS[:-1])))),
@@ -105,7 +108,8 @@ def test_new_food_avoids_obstacles_when_only_one_free_cell_remains():
 def test_level_starts_on_clear_connected_board(level, previous_score):
     max_entry_length = STARTING_LENGTH + previous_score
     snake = level.spawn(max_entry_length)
-    free = {(x, y) for y in range(HEIGHT) for x in range(WIDTH)} - level.obstacles
+    board = {(x, y) for y in range(BOARD_ROWS) for x in range(BOARD_COLUMNS)}
+    free = board - level.obstacles
     start = snake.body[0]
     reachable = {start}
     frontier = [start]
@@ -120,6 +124,13 @@ def test_level_starts_on_clear_connected_board(level, previous_score):
                 frontier.append(neighbor)
 
     assert level.target_score > previous_score
+    assert len(set(snake.body)) == max_entry_length
+    assert all(
+        abs(x - next_x) + abs(y - next_y) == 1
+        for (x, y), (next_x, next_y) in zip(snake.body, snake.body[1:])
+    )
     assert set(snake.body) <= free
-    assert snake.step(snake.direction, WIDTH, HEIGHT, obstacles=level.obstacles)
+    assert snake.step(
+        snake.direction, BOARD_COLUMNS, BOARD_ROWS, obstacles=level.obstacles
+    )
     assert reachable == free

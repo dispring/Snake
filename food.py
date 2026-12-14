@@ -15,7 +15,7 @@ class FoodKind(Enum):
     SHRINK = FoodEffect(length_change=-1)
     SPEED_UP = FoodEffect(step_ms_change=-25)
     SLOW_DOWN = FoodEffect(step_ms_change=25)
-    BONUS = FoodEffect(points=5)
+    BONUS = FoodEffect(points=2)
 
 
 @dataclass(frozen=True)

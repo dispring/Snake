@@ -2,14 +2,13 @@ import pygame
 
 from food import FoodKind
 from game import Pause
+from levels import BOARD_COLUMNS, BOARD_ROWS
 
-WINDOW_WIDTH = 640
-BOARD_HEIGHT = 480
+CELL_SIZE = 40
+WINDOW_WIDTH = BOARD_COLUMNS * CELL_SIZE
+BOARD_HEIGHT = BOARD_ROWS * CELL_SIZE
 HUD_HEIGHT = 44
 WINDOW_HEIGHT = BOARD_HEIGHT + HUD_HEIGHT
-CELL_SIZE = 40
-WIDTH = WINDOW_WIDTH // CELL_SIZE
-HEIGHT = BOARD_HEIGHT // CELL_SIZE
 
 BG_COLOR = (0, 0, 0)
 GRID_COLOR = (30, 30, 30)
@@ -83,10 +82,10 @@ def status_title(game):
 
 
 def draw_grid(screen):
-    for column in range(WIDTH):
+    for column in range(BOARD_COLUMNS):
         x = column * CELL_SIZE
         pygame.draw.line(screen, GRID_COLOR, (x, 0), (x, BOARD_HEIGHT), 2)
-    for row in range(HEIGHT):
+    for row in range(BOARD_ROWS):
         y = row * CELL_SIZE
         pygame.draw.line(screen, GRID_COLOR, (0, y), (WINDOW_WIDTH, y), 2)
 

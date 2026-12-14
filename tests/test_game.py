@@ -13,7 +13,7 @@ from snake import Snake
         (FoodKind.SHRINK, 2, 180, 0),
         (FoodKind.SPEED_UP, 3, 155, 0),
         (FoodKind.SLOW_DOWN, 3, 205, 0),
-        (FoodKind.BONUS, 3, 180, 5),
+        (FoodKind.BONUS, 3, 180, 2),
     ],
 )
 def test_eating_food_applies_its_effect_and_replaces_it(kind, length, step_ms, score):
@@ -62,7 +62,7 @@ def test_score_accumulates_and_food_stays_until_eaten():
     assert game.food == food
 
     game.step()
-    assert game.score == 6
+    assert game.score == 3
 
 
 def test_filling_the_board_finishes_the_game():
