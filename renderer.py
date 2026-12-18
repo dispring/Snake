@@ -13,7 +13,12 @@ WINDOW_HEIGHT = BOARD_HEIGHT + HUD_HEIGHT
 BG_COLOR = (0, 0, 0)
 GRID_COLOR = (30, 30, 30)
 OBSTACLE_COLOR = (130, 145, 160)
+PORTAL_COLOR = (160, 115, 255)
 SNAKE_COLOR = (0, 255, 0)
+RAINBOW_COLORS = (
+    (255, 80, 120), (255, 165, 75), (255, 225, 85),
+    (70, 235, 135), (70, 195, 255), (170, 125, 255),
+)
 HUD_COLOR = (22, 27, 24)
 TEXT_COLOR = (238, 242, 240)
 FOOD_COLORS = {
@@ -22,6 +27,8 @@ FOOD_COLORS = {
     FoodKind.SPEED_UP: (255, 151, 78),
     FoodKind.SLOW_DOWN: (75, 195, 247),
     FoodKind.BONUS: (255, 224, 77),
+    FoodKind.EXTRA_LIFE: (255, 105, 160),
+    FoodKind.OBSTACLE_PASS: (85, 230, 190),
 }
 
 
@@ -31,9 +38,10 @@ def draw_frame(screen, game, hud_font):
     board.fill(BG_COLOR)
     draw_grid(board)
     draw_obstacles(board, game.obstacles)
+    draw_portals(board, game.portals)
     if game.food is not None:
         draw_food(board, game.food)
-    draw_snake(board, game.snake.body)
+    draw_snake(board, game.snake.body, rainbow=game.rainbow)
     if not game.can_step:
         draw_status(board, hud_font, game)
 
@@ -45,6 +53,7 @@ def draw_hud(screen, font, game):
     labels = [(14, f"Очки: {score}"), (130, f"Жизни: {game.lives}")]
     if level is not None:
         labels.append((224, f"Уровень {game.level_index + 1}"))
+    labels.append((345, f"Щит: {game.obstacle_passes}"))
     for x, label in labels:
         text = font.render(label, True, TEXT_COLOR)
         screen.blit(text, text.get_rect(midleft=(x, HUD_HEIGHT // 2)))
@@ -78,6 +87,8 @@ def status_title(game):
         return "Поле заполнено"
     if game.pause is Pause.NEW_LEVEL:
         return f"Уровень {game.level_index + 1}"
+    if game.pause is Pause.MANUAL:
+        return "Пауза"
     return "Столкновение"
 
 
@@ -112,17 +123,37 @@ def draw_food(screen, food):
             pygame.draw.polygon(
                 screen, color, [(x, y - 11), (x + 11, y), (x, y + 11), (x - 11, y)]
             )
+        case FoodKind.EXTRA_LIFE:
+            pygame.draw.circle(screen, color, (x - 5, y - 4), 6)
+            pygame.draw.circle(screen, color, (x + 5, y - 4), 6)
+            pygame.draw.polygon(
+                screen, color, [(x - 11, y - 3), (x + 11, y - 3), (x, y + 11)]
+            )
+        case FoodKind.OBSTACLE_PASS:
+            pygame.draw.polygon(
+                screen, color,
+                [(x - 9, y - 10), (x + 9, y - 10), (x + 9, y + 3),
+                 (x, y + 12), (x - 9, y + 3)],
+            )
 
 
-def draw_snake(screen, snake):
-    for x, y in snake:
-        pygame.draw.rect(screen, SNAKE_COLOR, cell_rect(x, y))
+def draw_snake(screen, snake, *, rainbow=False):
+    colors = RAINBOW_COLORS if rainbow else (SNAKE_COLOR,)
+    for index, (x, y) in enumerate(snake):
+        pygame.draw.rect(screen, colors[index % len(colors)], cell_rect(x, y))
 
 
 def draw_obstacles(screen, obstacles):
     for x, y in obstacles:
         rect = cell_rect(x, y).inflate(-6, -6)
         pygame.draw.rect(screen, OBSTACLE_COLOR, rect, border_radius=4)
+
+
+def draw_portals(screen, portals):
+    for x, y in portals:
+        center = cell_rect(x, y).center
+        pygame.draw.circle(screen, PORTAL_COLOR, center, 13, 3)
+        pygame.draw.circle(screen, PORTAL_COLOR, center, 6, 2)
 
 
 def cell_rect(x, y):

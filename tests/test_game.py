@@ -2,7 +2,8 @@ import pytest
 
 from direction import Direction
 from food import Food, FoodKind
-from game import Game
+from game import Game, GameEvent
+from levels import Level
 from snake import Snake
 
 
@@ -131,3 +132,92 @@ def test_respawn_relocates_food_if_it_blocks_the_starting_snake(monkeypatch):
     game.resume()
 
     assert game.food.position not in game.snake.body
+
+
+def test_extra_life_food_adds_a_life():
+    snake = Snake(((1, 1),), Direction.RIGHT)
+    game = Game(5, 5, snake, Food((2, 1), FoodKind.EXTRA_LIFE))
+
+    assert game.step() is GameEvent.POWER_UP
+
+    assert game.lives == 4
+    assert game.score == 1
+    assert game.snake.body == ((2, 1),)
+
+
+def test_obstacle_food_protects_exactly_one_obstacle():
+    level = Level(10, (1, 1), Direction.RIGHT, frozenset({(3, 1), (4, 1)}))
+    game = Game(6, 4, level.spawn(1), Food((2, 1), FoodKind.OBSTACLE_PASS), levels=(level,))
+
+    assert game.step() is GameEvent.POWER_UP
+    assert game.step() is GameEvent.SHIELD
+
+    assert game.snake.body[0] == (3, 1)
+    assert game.lives == 3
+
+    game.step()
+
+    assert game.lives == 2
+    assert not game.can_step
+
+
+def test_obstacle_passes_stack_and_are_consumed_individually(monkeypatch):
+    level = Level(10, (0, 1), Direction.RIGHT, frozenset({(3, 1), (4, 1)}))
+    food = Food((1, 1), FoodKind.OBSTACLE_PASS)
+    foods = iter([Food((2, 1), FoodKind.OBSTACLE_PASS), Food((0, 0), FoodKind.GROW)])
+    monkeypatch.setattr("game.place_food", lambda *_: next(foods))
+    game = Game(6, 4, level.spawn(1), food, levels=(level,))
+
+    game.step()
+    game.step()
+    assert game.obstacle_passes == 2
+
+    game.step()
+    assert game.obstacle_passes == 1
+    game.step()
+    assert game.obstacle_passes == 0
+    assert game.lives == 3
+
+
+def test_obstacle_pass_does_not_protect_against_the_body(monkeypatch):
+    snake = Snake(((2, 2), (2, 3), (3, 3), (4, 3), (4, 2)), Direction.UP)
+    monkeypatch.setattr("game.place_food", lambda *_: Food((0, 0), FoodKind.GROW))
+    game = Game(5, 5, snake, Food((2, 1), FoodKind.OBSTACLE_PASS))
+
+    game.step()
+    game.step(Direction.RIGHT)
+    game.step(Direction.DOWN)
+
+    assert game.step(Direction.LEFT) is GameEvent.COLLISION
+    assert game.lives == 2
+    assert game.obstacle_passes == 1
+
+
+def test_obstacle_food_does_not_protect_board_edge():
+    snake = Snake(((2, 1),), Direction.RIGHT)
+    game = Game(4, 4, snake, Food((3, 1), FoodKind.OBSTACLE_PASS))
+
+    game.step()
+    game.step()
+
+    assert game.lives == 2
+
+
+def test_manual_pause_preserves_current_snake_and_food():
+    snake = Snake(((1, 1),), Direction.RIGHT)
+    food = Food((4, 4), FoodKind.GROW)
+    game = Game(5, 5, snake, food)
+    game.step()
+    game.toggle_pause()
+
+    game.step(Direction.DOWN)
+
+    assert not game.can_step
+    assert game.snake.body == ((2, 1),)
+    assert game.food == food
+    assert game.lives == 3
+
+    game.toggle_pause()
+    game.step(Direction.DOWN)
+
+    assert game.snake.body == ((2, 2),)

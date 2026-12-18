@@ -15,6 +15,7 @@ class Level:
     spawn_direction: Direction
     obstacles: frozenset[tuple[int, int]] = frozenset()
     spawn_tail: tuple[tuple[int, int], ...] = ()
+    portals: tuple[tuple[int, int], tuple[int, int]] | tuple[()] = ()
 
     def spawn(self, length):
         if self.spawn_tail:
@@ -29,7 +30,7 @@ class Level:
         return Snake(body, self.spawn_direction)
 
 
-def _right_facing_level(target_score, spawn_head, obstacles):
+def _right_facing_level(target_score, spawn_head, obstacles, portals):
     x, y = spawn_head
     bottom = BOARD_ROWS - 1
     spawn_tail = (
@@ -37,7 +38,7 @@ def _right_facing_level(target_score, spawn_head, obstacles):
         *((0, row) for row in range(y + 1, BOARD_ROWS)),
         *((column, bottom) for column in range(1, BOARD_COLUMNS)),
     )
-    return Level(target_score, spawn_head, Direction.RIGHT, obstacles, spawn_tail)
+    return Level(target_score, spawn_head, Direction.RIGHT, obstacles, spawn_tail, portals)
 
 
 LEVELS = (
@@ -46,6 +47,7 @@ LEVELS = (
         spawn_head=(10, 3),
         spawn_direction=Direction.DOWN,
         obstacles=frozenset((5, y) for y in range(4, 8)),
+        portals=((2, 2), (13, 8)),
     ),
     _right_facing_level(
         target_score=30,
@@ -55,6 +57,7 @@ LEVELS = (
             | {(11, y) for y in range(3, 8)}
             | {(x, 9) for x in range(7, 11)}
         ),
+        portals=((2, 5), (13, 9)),
     ),
     _right_facing_level(
         target_score=50,
@@ -65,5 +68,6 @@ LEVELS = (
             | {(x, 9) for x in range(5, 10)}
             | {(13, y) for y in range(2, 5)}
         ),
+        portals=((2, 6), (14, 10)),
     ),
 )

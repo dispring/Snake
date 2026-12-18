@@ -1,8 +1,9 @@
 import pygame
 
+from audio import Audio
 from direction import Direction
 from food import Food, FoodKind
-from game import Game
+from game import Game, GameEvent
 from levels import BOARD_COLUMNS, BOARD_ROWS, LEVELS, STARTING_LENGTH
 from renderer import WINDOW_HEIGHT, WINDOW_WIDTH, draw_frame
 
@@ -30,6 +31,7 @@ def play(screen):
     clock = pygame.time.Clock()
     hud_font = pygame.font.Font(None, HUD_FONT_SIZE)
     game = new_game()
+    audio = Audio()
     turn = None
     elapsed = 0
 
@@ -39,24 +41,33 @@ def play(screen):
                 return
             if event.type != pygame.KEYDOWN:
                 continue
-            if game.can_step:
-                if turn is None:
-                    turn = read_turn(event.key, game.snake.direction)
-            elif event.key == pygame.K_SPACE:
+            if secret_event := game.enter_secret(pygame.key.name(event.key)):
+                audio.play(secret_event)
+            if event.key == pygame.K_SPACE:
                 if game.finished:
                     game = new_game()
+                    audio.play(GameEvent.RESUME)
+                elif game.can_step:
+                    audio.play(game.toggle_pause())
                 else:
-                    game.resume()
+                    audio.play(game.resume())
                 elapsed = 0
+                turn = None
+            elif game.can_step and turn is None:
+                turn = read_turn(event.key, game.snake.direction)
 
         if game.can_step and elapsed >= game.step_ms:
             elapsed %= game.step_ms
-            game.step(turn)
+            if step_event := game.step(turn):
+                audio.play(step_event)
             turn = None
 
+        audio.set_paused(not game.can_step)
         draw_frame(screen, game, hud_font)
         pygame.display.flip()
-        elapsed += clock.tick(FPS)
+        frame_ms = clock.tick(FPS)
+        if game.can_step:
+            elapsed += frame_ms
 
 
 def new_game():

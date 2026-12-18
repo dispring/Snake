@@ -36,6 +36,44 @@ def test_main_displays_board_on_first_frame(monkeypatch):
     assert frame.get_at((426, HUD_HEIGHT + 226))[:3] == (255, 0, 0)
 
 
+def test_secret_code_recolors_the_snake_and_can_be_repeated(monkeypatch):
+    keys = [pygame.event.Event(pygame.KEYDOWN, key=key)
+            for key in (pygame.K_s, pygame.K_n, pygame.K_a, pygame.K_k, pygame.K_e)]
+    frames = play_frames(monkeypatch, [], keys, keys,
+                         tick_times=[0, 0, 0])
+    head = (420, HUD_HEIGHT + 140)
+    body = (420, HUD_HEIGHT + 100)
+
+    assert frames[1].get_at(head) != frames[0].get_at(head)
+    assert frames[1].get_at(head) != frames[1].get_at(body)
+    assert frames[2].get_at(head) == frames[0].get_at(head)
+
+
+def test_main_plays_sounds_for_food_and_manual_pause(monkeypatch):
+    from game import GameEvent
+
+    played = []
+    monkeypatch.setattr("audio.Audio.play", lambda self, event: played.append(event))
+    space = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)]
+    play_frames(monkeypatch, [], [], [], space, space)
+
+    assert played == [GameEvent.FOOD, GameEvent.PAUSE, GameEvent.RESUME]
+
+
+def test_space_pauses_play_and_resumes_after_full_interval(monkeypatch):
+    space = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)]
+    frames = play_frames(monkeypatch, [], [], space, [], space, [], [],
+                         tick_times=[180, 180, 1000, 1000, 90, 90, 90])
+    moved = (420, HUD_HEIGHT + 180)
+    next_head = (420, HUD_HEIGHT + 220)
+
+    assert frames[1].get_at(moved)[:3] == (0, 255, 0)
+    assert pygame.image.tobytes(frames[2], "RGB") == pygame.image.tobytes(frames[3], "RGB")
+    assert frames[4].get_at(next_head)[:3] != (0, 255, 0)
+    assert frames[5].get_at(next_head)[:3] != (0, 255, 0)
+    assert frames[6].get_at(next_head)[:3] == (0, 255, 0)
+
+
 def test_main_uses_first_valid_turn_per_step(monkeypatch):
     keys = [
         pygame.event.Event(pygame.KEYDOWN, key=key)

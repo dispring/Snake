@@ -8,6 +8,8 @@ class FoodEffect:
     length_change: int = 0
     step_ms_change: int = 0
     points: int = 1
+    extra_lives: int = 0
+    obstacle_passes: int = 0
 
 
 class FoodKind(Enum):
@@ -16,6 +18,8 @@ class FoodKind(Enum):
     SPEED_UP = FoodEffect(step_ms_change=-25)
     SLOW_DOWN = FoodEffect(step_ms_change=25)
     BONUS = FoodEffect(points=5)
+    EXTRA_LIFE = FoodEffect(extra_lives=1)
+    OBSTACLE_PASS = FoodEffect(obstacle_passes=1)
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,8 @@ FOOD_WEIGHTS = {
     FoodKind.SPEED_UP: 1,
     FoodKind.SLOW_DOWN: 1,
     FoodKind.BONUS: 1,
+    FoodKind.EXTRA_LIFE: 1,
+    FoodKind.OBSTACLE_PASS: 1,
 }
 
 

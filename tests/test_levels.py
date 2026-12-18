@@ -2,7 +2,7 @@ import pytest
 
 from direction import Direction
 from food import Food, FoodKind
-from game import Game
+from game import Game, GameEvent
 from levels import BOARD_COLUMNS, BOARD_ROWS, LEVELS, STARTING_LENGTH, Level
 
 
@@ -101,6 +101,21 @@ def test_campaign_finishes_at_fifty_points():
     assert tuple(level.target_score for level in LEVELS) == (15, 30, 50)
 
 
+def test_game_uses_level_portals_and_excludes_them_from_food_placement(monkeypatch):
+    level = Level(10, (0, 0), Direction.RIGHT, portals=((1, 0), (3, 1)))
+    level_food = Food((4, 1), FoodKind.GROW)
+    game = Game(5, 2, level.spawn(1), level_food, levels=(level,))
+    monkeypatch.setattr("food.random.choice", lambda cells: (1, 0) if (1, 0) in cells else cells[0])
+
+    assert game.step() is GameEvent.PORTAL
+    assert game.snake.body == ((3, 1),)
+    assert game.food == level_food
+
+    game.step()
+    assert game.snake.body == ((4, 1), (3, 1))
+    assert game.food.position not in level.portals
+
+
 @pytest.mark.parametrize(
     ("level", "previous_score"),
     tuple(zip(LEVELS, (0, *(level.target_score for level in LEVELS[:-1])))),
@@ -130,6 +145,8 @@ def test_level_starts_on_clear_connected_board(level, previous_score):
         for (x, y), (next_x, next_y) in zip(snake.body, snake.body[1:])
     )
     assert set(snake.body) <= free
+    assert len(set(level.portals)) == 2
+    assert set(level.portals) <= free - set(snake.body)
     assert snake.step(
         snake.direction, BOARD_COLUMNS, BOARD_ROWS, obstacles=level.obstacles
     )

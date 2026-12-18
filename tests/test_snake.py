@@ -49,3 +49,23 @@ def test_can_move_into_cell_vacated_by_tail():
     moved = snake.step(Direction.RIGHT, 5, 5)
 
     assert moved.body == ((3, 2), (2, 2), (2, 3), (3, 3))
+
+
+@pytest.mark.parametrize("start, exit_cell", [((1, 2), (3, 4)), ((2, 4), (2, 2))])
+def test_portal_teleports_in_either_direction_and_preserves_heading(start, exit_cell):
+    x, y = start
+    snake = Snake((start, (x - 1, y)), Direction.RIGHT)
+    portals = ((2, 2), (3, 4))
+
+    moved = snake.step(Direction.RIGHT, 5, 5, portals=portals)
+
+    assert moved.body == (exit_cell, start)
+    assert moved.direction is Direction.RIGHT
+    assert moved.step(Direction.RIGHT, 5, 5, portals=portals).body[0] == (exit_cell[0] + 1, exit_cell[1])
+
+
+@pytest.mark.parametrize("body", [((2, 2), (3, 2), (3, 1)), ((2, 2), (0, 4), (1, 4))])
+def test_portals_do_not_teleport_through_the_snakes_body(body):
+    snake = Snake(body, Direction.RIGHT)
+
+    assert snake.step(Direction.RIGHT, 5, 5, portals=((3, 2), (0, 4))) is None
